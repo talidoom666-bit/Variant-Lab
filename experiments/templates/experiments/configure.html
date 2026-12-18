@@ -1,0 +1,13 @@
+{% extends 'experiments/base.html' %}
+{% block title %}Настройка эксперимента · Variant Lab{% endblock %}
+{% block content %}
+<a class="back" href="{% if experiment %}{% url 'report' experiment.pk %}{% else %}{% url 'index' %}{% endif %}">← Назад</a>
+<header class="page-head"><div class="eyebrow">ПЛАН ЭКСПЕРИМЕНТА</div><div class="page-title"><h1>{% if experiment %}Настройка эксперимента{% else %}Новый эксперимент{% endif %}</h1>{% include 'experiments/mascot.html' %}</div>
+<p>Задайте гипотезу, ожидаемое распределение трафика и горизонт до просмотра результатов.</p></header>
+<div class="split-form"><form class="panel form-panel" method="post">
+{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}</div>{% endfor %}
+<div id="group-editor" hidden></div>
+<button type="submit" class="button primary">{% if experiment %}Сохранить{% else %}Сохранить и выбрать метрики{% endif %}</button>
+</form><aside class="panel help-panel"><h2>До загрузки данных</h2><p>Выберите одну главную метрику. Остальные помогут понять результат и заметить ухудшение других частей продукта.</p><p>Дата задаёт последний день набора, а не конец сбора событий. После неё ещё нужно дождаться окончания окна измерения.</p><a href="{% url 'planning' %}">Рассчитать размер выборки →</a></aside></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+<div class="table-wrap"><table><thead><tr><th>Метрика</th><th>Вариант</th><th>Контроль</th><th>Значение</th><th>Эффект</th><th>Интервал</th><th>p</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><strong>{{ row.title }}</strong><small>{{ row.role }} · {{ row.kind }}{% if row.missing %} · Есть события без суммы{% endif %}</small></td><td><span class="pill">{{ row.variant }}</span></td>
+<td>{{ row.values.0 }}<small>n = {{ row.sizes.0 }}</small></td><td>{{ row.values.1 }}<small>n = {{ row.sizes.1 }}</small></td>
+<td><strong class="{{ row.signal }}">{{ row.effect }}</strong><small>{{ row.relative }}</small></td><td class="numeric">{{ row.interval }}</td><td>{{ row.p }}</td></tr>
+{% empty %}<tr><td colspan="7" class="empty">Добавьте метрику, чтобы увидеть сравнение.</td></tr>{% endfor %}
+</tbody></table></div>

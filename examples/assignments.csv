@@ -1,0 +1,5 @@
+user_id,variant,exposed_at,device,channel
+u1,A,2026-11-01T10:00:00Z,Web,Search
+u2,A,2026-11-01T10:00:00Z,Android,Direct
+u3,B,2026-11-01T10:00:00Z,Web,Search
+u4,B,2026-11-01T10:00:00Z,Android,Direct

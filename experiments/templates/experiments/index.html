@@ -1,0 +1,20 @@
+{% extends 'experiments/base.html' %}
+{% block content %}
+<header class="page-head"><div class="eyebrow">АНАЛИТИКА ПРОДУКТА</div>
+<div class="head-flex"><div><div class="page-title"><h1>Эксперименты</h1>{% include 'experiments/mascot.html' %}</div><p>Проверяйте влияние продуктовых изменений на покупки, воронки и удержание.</p></div>
+<a class="button primary" href="{% url 'new' %}"><svg><use href="#i-plus"/></svg>Новый эксперимент</a></div>
+</header>
+<section class="hero"><div><span class="pill blue">Быстрый старт</span><h2>Проверьте отчёты на демоданных</h2><p>Сравните варианты оплаты, найдите отвал в воронке и посмотрите, как перекос групп влияет на вывод.</p><a class="button light" href="?show=demo">Открыть демо <svg><use href="#i-arrow"/></svg></a> <a class="quiet-link hero-help" href="#about">О платформе ↓</a></div>
+<svg class="hero-chart" viewBox="0 0 300 117" role="img" aria-label="Иллюстрация двух рядов метрики" preserveAspectRatio="xMaxYMid meet"><defs><linearGradient id="wash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#449E91" stop-opacity=".24"/><stop offset="100%" stop-color="#449E91" stop-opacity="0"/></linearGradient></defs><path d="M0 24H300M0 52H300M0 80H300M0 108H300" stroke="#CAD7E7"/><path d="M0 97 C30 101 47 70 78 76 S123 50 153 57 S196 33 224 42 S265 19 300 12 V117H0Z" fill="url(#wash)"/><path d="M0 97 C30 101 47 70 78 76 S123 50 153 57 S196 33 224 42 S265 19 300 12" fill="none" stroke="#449E91" stroke-width="3"/><path d="M0 102 C31 103 51 86 79 90 S121 74 152 77 S195 60 225 66 S268 47 300 50" fill="none" stroke="#527DAA" stroke-width="2.5"/><circle cx="224" cy="42" r="5" fill="#449E91" stroke="white" stroke-width="2"/></svg></section>
+<section class="panel list-panel"><div class="section-head"><div><h2>Все тесты</h2><p>Ваши эксперименты и пять проверочных примеров.</p></div></div>
+<form class="list-tools" method="get">
+<div class="switches"><a href="?q={{ q|urlencode }}" class="{% if not show %}active{% endif %}">Все</a><a href="?show=own&amp;q={{ q|urlencode }}" class="{% if show == 'own' %}active{% endif %}">Мои</a><a href="?show=demo&amp;q={{ q|urlencode }}" class="{% if show == 'demo' %}active{% endif %}">Демо</a></div>
+<input type="hidden" name="show" value="{{ show }}"><label class="sr" for="search">Поиск по названию</label><input id="search" type="search" name="q" value="{{ q }}" placeholder="Поиск по названию"><button class="button" type="submit">Найти</button>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Эксперимент</th><th>Варианты</th><th>Состояние</th><th></th></tr></thead><tbody>
+{% for e in experiments %}<tr><td><a class="table-title" href="{% url 'report' e.id %}">{{ e.title }}</a><small>{{ e.hypothesis|default:"Без описания"|truncatechars:105 }}</small></td>
+<td>{{ e.variants|join:", " }}</td><td>{% if e.demo_key %}<span class="pill blue">Демо</span>{% elif e.resolution %}<span class="pill">Есть решение</span>{% elif e.data_through %}<span class="pill mint">Данные загружены</span>{% else %}<span class="pill">Черновик</span>{% endif %}</td><td><a class="icon-button" href="{% url 'report' e.id %}" aria-label="Открыть: {{ e.title }}"><svg><use href="#i-arrow"/></svg></a></td></tr>
+{% empty %}<tr><td colspan="4" class="empty">Тестов пока нет. Создайте новый эксперимент или измените поиск.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% include "experiments/about.html" %}
+{% endblock %}

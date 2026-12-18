@@ -1,0 +1,26 @@
+{% extends 'experiments/base.html' %}
+{% block title %}Источники · Variant Lab{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'report' experiment.pk %}">← {{ experiment.title }}</a>
+<header class="page-head"><div class="eyebrow">ИСТОЧНИК ДАННЫХ</div><div class="page-title"><h1>Загрузить снимок</h1>{% include 'experiments/mascot.html' %}</div><p>Добавьте назначения по группам и события пользователей. Отчёт можно обновить новым снимком.</p></header>
+{% if error %}<div role="alert" class="banner warning">{{ error }}</div>{% endif %}
+<div class="split-form"><div class="panel form-panel">
+<div class="switches" aria-label="Выбор источника"><a href="?mode=csv" class="{% if mode == 'csv' %}active{% endif %}">CSV-файлы</a><a href="?mode=postgres" class="{% if mode == 'postgres' %}active{% endif %}">PostgreSQL</a></div>
+<form method="post" enctype="multipart/form-data">
+{% csrf_token %}<input type="hidden" name="mode" value="{{ mode }}">
+{% if mode == 'csv' %}
+<label for="assignments">Попадания в группы</label><input type="file" id="assignments" name="assignments" accept=".csv,text/csv" required data-csv="assignments">
+<div id="assignments-map" class="mapping" hidden></div>
+<label for="events">События</label><input type="file" id="events" name="events" accept=".csv,text/csv" required data-csv="events">
+<div id="events-map" class="mapping" hidden></div>
+{% else %}
+<p><span class="pill {% if postgres_ready %}mint{% else %}amber{% endif %}">{% if postgres_ready %}Источник настроен{% else %}Источник не настроен{% endif %}</span></p>
+<label for="source_key">Ключ эксперимента в источнике</label><input name="source_key" id="source_key" value="{{ key }}" maxlength="120" placeholder="Например, checkout_redesign" required>
+<p class="muted">Хост и доступ задаются в локальном .env. В браузере не нужно вводить пароль или SQL.</p>
+{% endif %}
+<label for="through">До какого времени данные полные? (UTC)</label><input id="through" type="datetime-local" name="through" value="{{ through }}" required>
+<p class="muted">От этой даты зависит, успели ли пользователи пройти окно конверсии или удержания.</p>
+{% if experiment.data_through %}<label class="check"><input type="checkbox" name="replace" required> Заменить предыдущий снимок (метрики и решение сохранятся)</label>{% endif %}
+<button type="submit" class="button primary"><svg><use href="#i-db"/></svg>Загрузить и открыть отчёт</button></form></div>
+<aside class="panel help-panel"><h2>Что нужно подготовить</h2><p><strong>Попадания:</strong> ID пользователя, вариант, время. Устройство и канал необязательны для CSV.</p><p><strong>События:</strong> ID события, ID пользователя, название и время. Для денежной метрики добавьте сумму.</p><p>Для CSV нужны UTF‑8 и заголовки колонок. Если названия отличаются, выберите их в форме.</p><p>Не превышайте 60 000 строк попаданий и 250 000 событий на один снимок.</p></aside></div>
+{% endblock %}

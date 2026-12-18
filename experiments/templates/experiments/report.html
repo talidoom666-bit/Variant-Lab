@@ -1,0 +1,57 @@
+{% extends 'experiments/base.html' %}
+{% block title %}{{ experiment.title }} · Variant Lab{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'index' %}">← Все эксперименты</a>
+<header class="page-head"><div class="eyebrow">ОТЧЁТ ЭКСПЕРИМЕНТА {% if experiment.demo_key %}<span class="pill blue">Демо</span>{% endif %}</div>
+<div class="head-flex"><div><div class="page-title"><h1>{{ experiment.title }}</h1>{% include 'experiments/mascot.html' %}</div><p>{{ experiment.hypothesis|default:"Гипотеза не указана." }}</p></div>
+<div class="actions">{% if not experiment.demo_key %}<a class="button" href="{% url 'edit' experiment.pk %}">План</a><a class="button" href="{% url 'metrics' experiment.pk %}">Метрики</a><a class="button primary" href="{% url 'data' experiment.pk %}">Данные</a>{% endif %}<a class="button" href="{% url 'export' experiment.pk %}{% if query %}?{{ query }}{% endif %}"><svg><use href="#i-download"/></svg>CSV отчёта</a></div></div></header>
+{% if not experiment.data_through %}<div class="panel empty"><h2>Отчёт ещё пуст</h2><p>Задайте метрики до первой загрузки, затем добавьте снимок данных.</p><a class="button primary" href="{% url 'metrics' experiment.pk %}">Указать метрики</a> <a class="button" href="{% url 'data' experiment.pk %}">Загрузить данные</a></div>{% endif %}
+<div class="tiles">
+<div class="tile"><span>Участники в срезе</span><strong>{{ total }}</strong><small>Уникальные пользователи</small></div>
+<div class="tile"><span>Контроль</span><strong>{{ experiment.control }}</strong><small>План: {{ experiment.min_users }} на группу</small></div>
+<div class="tile"><span>Проверка трафика</span><strong>{% if srm_warning %}<span class="warning">Перекос</span>{% elif srm is not None %}Пройдена{% else %}Ожидает{% endif %}</strong><small>{% if experiment.data_through %}Данные до {{ experiment.data_through|date:"d.m.Y H:i" }} UTC{% else %}Нет снимка данных{% endif %}</small></div>
+</div>
+<nav class="tabs" aria-label="Разделы отчёта">{% for name,caption in tabs %}<a href="?tab={{ name }}{% if query %}&amp;{{ query }}{% endif %}" {% if name == tab %}aria-current="page"{% endif %}>{{ caption }}</a>{% endfor %}</nav>
+<form class="panel filters" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+<fieldset><legend>Группы сравнения</legend><div class="group-tags">{% for g in controls %}{% if g.control %}<span class="group-tag"><i style="--series:{{ g.color }}"></i>{{ g.code }} · контроль</span>{% else %}<label class="group-tag"><input type="checkbox" name="variant" value="{{ g.code }}" {% if g.selected %}checked{% endif %}><i style="--series:{{ g.color }}"></i>{{ g.code }}</label>{% endif %}{% endfor %}</div></fieldset>
+{% if tab == 'funnel' or tab == 'trends' or tab == 'segments' %}
+<label>Метрика<select name="metric">{% for m in metrics_tab %}<option value="{{ m.pk }}" {% if selected.pk == m.pk %}selected{% endif %}>{{ m.title }}</option>{% empty %}<option value="">Не настроена</option>{% endfor %}</select></label>
+{% endif %}
+{% if tab == 'segments' %}<label>Разрез<select name="dimension"><option value="device">Устройство</option><option value="channel" {% if dimension == 'channel' %}selected{% endif %}>Канал</option></select></label>{% endif %}
+<label>Устройство<select name="device"><option value="">Все</option>{% for item in available.device %}<option {% if item == options.device %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+<label>Канал<select name="channel"><option value="">Все</option>{% for item in available.channel %}<option {% if item == options.channel %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+<details class="date-filter" {% if options.start or options.end %}open{% endif %}><summary>Период набора</summary><label>С <input type="date" name="start" value="{{ options.start|date:'Y-m-d' }}"></label><label>По <input type="date" name="end" value="{{ options.end|date:'Y-m-d' }}"></label></details>
+<button type="submit" class="button">Применить</button>{% if filtered %}<a class="quiet-link" href="?tab={{ tab }}">Сбросить</a>{% endif %}
+</form>
+{% if tab == 'summary' %}
+{% if experiment.data_through %}<div class="verdicts">{% for notice in notices %}<div class="banner {{ notice.status }}"><span class="pill">{{ notice.variant }} против {{ experiment.control }}</span> <strong>{{ notice.message }}</strong></div>{% endfor %}</div>{% endif %}
+<section class="panel"><div class="section-head"><div><h2>Сводка метрик</h2><p>Абсолютный и относительный эффект по сравнению с контролем. Интервал учитывает число вариантов.</p></div></div>
+{% include 'experiments/score_table.html' with rows=metric_rows %}</section>
+{% if not experiment.demo_key and experiment.data_through %}<section class="panel form-panel decision-form"><h2>Решение команды</h2><p>Зафиксируйте вывод. Он не меняет статистический расчёт.</p><form method="post" action="{% url 'decision' experiment.pk %}">{% csrf_token %}
+<label>Решение<select name="resolution"><option value="">Не зафиксировано</option>{% for value,label in decision_choices %}<option value="{{ value }}" {% if experiment.resolution == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Заметка<textarea name="note" rows="2" maxlength="3000">{{ experiment.decision_note }}</textarea></label><button class="button" type="submit">Сохранить решение</button></form></section>{% endif %}
+{% endif %}
+{% if tab == 'funnel' %}<section class="panel"><div class="section-head"><div><h2>Путь пользователя</h2><p>От всех участников с завершившимся окном и от предыдущего шага.</p></div></div>
+{% for step in funnel %}<div class="funnel-step"><div class="step-name"><span>{{ forloop.counter }}</span><strong>{{ step.name }}</strong></div><div class="step-bars">{% for group in step.groups %}
+<div class="bar-row"><span class="bar-label">{{ group.code }}</span><div class="bar-track"><span style="--bar-color:{{ group.color }};--bar-size:{% if group.percent is not None %}{{ group.percent|stringformat:'.4f' }}{% else %}0{% endif %}%"></span></div><strong>{% if group.percent is not None %}{{ group.percent|floatformat:1 }}%{% else %}—{% endif %}</strong><span class="bar-meta">{{ group.count }} чел. · {% if group.transition is not None %}{{ group.transition|floatformat:1 }}% от прошлого шага{% else %}—{% endif %}</span></div>
+{% endfor %}</div></div>{% empty %}<p class="empty">Настройте метрику типа «Воронка» из двух или более событий.</p>{% endfor %}
+</section>{% endif %}
+{% if tab == 'trends' %}<section class="panel"><div class="section-head"><div><h2>Динамика по группам</h2><p>По датам попадания в эксперимент. Дни с незрелыми наблюдениями могут отсутствовать.</p></div></div>
+{% if chart.data.labels %}{{ chart|json_script:"trend-payload" }}
+<div id="trend-controls" class="chart-toolbar" aria-label="График"><button class="button small" data-chart="cumulative" type="button" aria-pressed="true">Метрика накопительно</button><button class="button small" data-chart="daily" type="button" aria-pressed="false">Метрика по дням</button><button class="button small" data-chart="effect" type="button" aria-pressed="false">Эффект и интервал</button><button class="button small" data-chart="traffic" type="button" aria-pressed="false">Набор групп</button></div>
+<div id="trend" class="trend"></div><p id="chart-detail" class="chart-detail" role="status">Наведите на график или выберите дату ниже.</p><div class="chart-footer"><label for="chart-date">Дата набора</label><select id="chart-date"></select><div id="chart-legend"></div></div>
+{% else %}<p class="empty">Нет наблюдений для выбранного графика.</p>{% endif %}</section>{% endif %}
+{% if tab == 'retention' %}{% for entry in retention %}<section class="panel"><div class="section-head"><div><h2>{{ entry.title }}</h2><p>Когорты по дате попадания. Серые ячейки ещё не созрели или в них нет наблюдений.</p></div></div><div class="table-wrap"><table class="heat"><thead><tr><th>Когорта UTC</th>{% for v in variants %}<th>{{ v }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in entry.grid %}<tr><td>{{ row.day|date:'d.m.Y' }}</td>{% for cell in row.cells %}<td class="{% if not cell.n %}no-data{% elif cell.rate >= 40 %}heat-high{% elif cell.rate >= 20 %}heat-mid{% else %}heat-low{% endif %}">{% if cell.n %}<strong>{{ cell.rate|floatformat:1 }}%</strong><small>n = {{ cell.n }}</small>{% else %}—{% endif %}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="5" class="empty">Нет когорт для анализа.</td></tr>{% endfor %}</tbody></table></div></section>
+{% empty %}<section class="panel empty">Добавьте метрику «Удержание», например D1 или D7.</section>{% endfor %}{% endif %}
+{% if tab == 'segments' %}<div class="banner warning">Сегменты — разведочный анализ. Не выбирайте победителя только по одному срезу.</div>
+{% for segment in segments %}<section class="panel"><div class="section-head"><h2>{{ segment.title }}</h2></div>{% include 'experiments/score_table.html' with rows=segment.rows %}</section>{% empty %}<section class="panel empty">Не хватает данных для выбранного разреза.</section>{% endfor %}{% endif %}
+{% if tab == 'quality' %}
+<section class="panel"><div class="section-head"><div><h2>Распределение трафика</h2><p>План и факт по уникальным участникам. При p &lt; 0,01 вывод блокируется.</p></div><span class="pill {% if srm_warning %}amber{% elif srm is not None %}mint{% endif %}">{% if srm_warning %}Проверка не пройдена{% elif srm is not None %}Перекоса не найдено{% else %}Мало данных{% endif %}</span></div>
+<div class="table-wrap"><table><thead><tr><th>Группа</th><th>Участники</th><th>По плану</th><th>По факту</th></tr></thead><tbody>{% for item in allocations %}<tr><td>{{ item.variant }}</td><td>{{ item.n }}</td><td>{{ item.plan }}%</td><td>{% if item.fact is not None %}{{ item.fact|floatformat:1 }}%{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p class="footnote">p для проверки распределения: {% if srm is not None %}{{ srm|floatformat:"6" }}{% else %}—{% endif %}{% if filtered %} · проверка текущего среза{% endif %}</p></section>
+<section class="panel"><div class="section-head"><div><h2>Качество строк</h2><p>Проверки всего снимка, до фильтров отчёта.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Проверка</th><th>Найдено</th><th>Действие</th></tr></thead><tbody>{% for row in diagnostics %}<tr><td>{{ row.name }}</td><td><span class="pill {% if row.count %}amber{% endif %}">{{ row.count }}</span></td><td>{{ row.note }}</td></tr>{% endfor %}</tbody></table></div>
+{% if missing_event_names %}<p class="footnote">Не найдены события из настроек метрик: {{ missing_event_names|join:", " }}. Проверьте имена и полноту логирования.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

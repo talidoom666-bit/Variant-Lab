@@ -1,0 +1,11 @@
+asgiref==3.14.0
+Django==5.2.20
+gunicorn==25.3.0
+numpy==2.5.5
+packaging==26.4
+psycopg==3.3.10
+psycopg-binary==3.3.10
+scipy==1.17.1
+sqlparse==0.6.1
+typing_extensions==4.16.0
+whitenoise==6.12.0

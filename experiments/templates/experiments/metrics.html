@@ -1,0 +1,14 @@
+{% extends 'experiments/base.html' %}
+{% block title %}Метрики · Variant Lab{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'report' experiment.pk %}">← {{ experiment.title }}</a>
+<header class="page-head"><div class="eyebrow">КОНСТРУКТОР ОТЧЁТА</div><div class="head-flex"><div><div class="page-title"><h1>Метрики</h1>{% include 'experiments/mascot.html' %}</div><p>Задайте события, окно наблюдения и роль каждой метрики.</p></div><a class="button primary" href="{% url 'data' experiment.pk %}">К загрузке данных <svg><use href="#i-arrow"/></svg></a></div></header>
+{% if experiment.data_through %}<div class="banner warning">Снимок уже загружен. Новые метрики помечаются как разведочные, чтобы не менять критерий успеха задним числом.</div>{% endif %}
+<div class="split-form"><form class="panel form-panel" method="post">{% csrf_token %}
+<div class="presets"><div class="label">Заполнить из шаблона</div>
+{% for kind,title,event in presets %}<button type="button" class="button small preset" data-kind="{{ kind }}" data-title="{{ title }}" data-event="{{ event }}">{{ title }}</button>{% endfor %}</div>
+{{ form.as_p }}
+{% if names %}<p class="muted">События в источнике: {{ names|join:", " }}</p>{% endif %}
+<button type="submit" class="button primary">Добавить метрику</button></form>
+<aside class="panel help-panel"><h2>Метрики эксперимента</h2>{% for metric in metrics %}<div class="metric-item"><strong>{{ metric.title }}</strong><small>{% if metric.role == 'primary' %}Главная{% elif metric.role == 'guardrail' %}Защитная{% elif metric.role == 'secondary' %}Дополнительная{% else %}Разведочная{% endif %} · {{ metric.delay }}–{{ metric.window }} ч</small><span>{{ metric.events|join:" → " }}</span></div>{% empty %}<p>Пока нет метрик. Укажите хотя бы одну главную до первой загрузки.</p>{% endfor %}</aside></div>
+{% endblock %}

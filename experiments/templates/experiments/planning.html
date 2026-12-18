@@ -1,0 +1,10 @@
+{% extends 'experiments/base.html' %}
+{% block title %}Планирование · Variant Lab{% endblock %}
+{% block content %}
+<header class="page-head"><div class="eyebrow">ДО ЗАПУСКА</div><div class="page-title"><h1>Планирование</h1>{% include 'experiments/mascot.html' %}</div><p>Оцените выборку и срок эксперимента для метрики-конверсии.</p></header>
+<div class="split-form"><form class="panel form-panel" method="post">{% csrf_token %}{{ form.as_p }}<button class="button primary" type="submit">Рассчитать выборку</button>
+{% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}</form>
+<aside class="panel help-panel"><h2>Оценка запуска</h2>
+{% if result %}<div class="big-number">{{ result.size }}</div><p>участников на вариант, всего {{ result.total }}</p><dl class="facts"><dt>Набор</dt><dd>≈ {{ result.enrollment }} дн.</dd><dt>С окном измерения</dt><dd>≈ {{ result.days }} дн.</dd></dl>{% else %}<p>Слева укажите текущую конверсию, минимальный заметный эффект и дневной трафик.</p>{% endif %}
+<p>Оценка для равных групп, двустороннего теста и уровня ошибки 5% с поправкой на варианты. Трафик укажите только среди пользователей, которые попадут в тест.</p></aside></div>
+{% endblock %}

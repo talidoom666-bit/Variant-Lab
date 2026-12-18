@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: variantlab
+      POSTGRES_USER: variantlab
+      POSTGRES_PASSWORD: local-demo-db
+    volumes:
+      - variantlab-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U variantlab -d variantlab"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: variantlab
+      POSTGRES_USER: variantlab
+      POSTGRES_PASSWORD: local-demo-db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${VARIANTLAB_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+volumes:
+  variantlab-data:
